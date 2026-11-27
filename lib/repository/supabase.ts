@@ -148,6 +148,10 @@ export function createSupabasePerfumeRepository(): IPerfumeRepository {
       if (dados.descricao !== undefined) updateData.descricao = dados.descricao
       if (dados.notasPessoais !== undefined) updateData.notas_pessoais = dados.notasPessoais
       if (dados.emoji !== undefined) updateData.emoji = dados.emoji
+      updateData.updated_at = new Date().toISOString()
+
+      // Mantém também cópia local atualizada
+      await LocalStoragePerfumeRepository.atualizar(id, dados)
 
       const { data, error } = await supabase
         .from('perfumes')

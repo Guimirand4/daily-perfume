@@ -5,14 +5,13 @@ import { Perfume, Concentracao, FamiliaOlfativa, Clima, Ocasiao } from '@/types'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Sparkles, Loader2, Check } from 'lucide-react'
+import { Sparkles, Loader2, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { getFamiliaLabel, getClimaLabel, getOcasiaoLabel } from '@/lib/clima'
 
 interface PerfumeFormProps {
   perfumeInicial?: Perfume
-  onSalvar: (dados: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'>) => void
+  onSalvar: (dados: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void> | void
   onCancelar: () => void
 }
 
@@ -30,11 +29,18 @@ const OCASIOES: Ocasiao[] = [
 
 const CONCENTRACOES: Concentracao[] = ['EDT', 'EDP', 'Parfum', 'EDC', 'Extrait', 'Splash']
 
+const EMOJIS_RAPIDOS = ['✨', '🌹', '🍋', '🌊', '🌲', '🍫', '💎', '🌙', '🔥', '👑', '🌿', '🪵']
+
 export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFormProps) {
+  const isEdicao = !!perfumeInicial
+
   const [nome, setNome] = useState(perfumeInicial?.nome || '')
   const [marca, setMarca] = useState(perfumeInicial?.marca || '')
-  const [ano, setAno] = useState<number | undefined>(perfumeInicial?.ano)
   const [concentracao, setConcentracao] = useState<Concentracao>(perfumeInicial?.concentracao || 'EDP')
+  const [emoji, setEmoji] = useState(perfumeInicial?.emoji || '✨')
+
+  // Campos adicionais presentes apenas na edição ou preenchidos pela IA
+  const [ano, setAno] = useState<number | undefined>(perfumeInicial?.ano)
   const [familia, setFamilia] = useState<FamiliaOlfativa>(perfumeInicial?.familia || 'amadeirado')
   const [notasTopo, setNotasTopo] = useState(perfumeInicial?.notas.topo.join(', ') || '')
   const [notasCoracao, setNotasCoracao] = useState(perfumeInicial?.notas.coracao.join(', ') || '')
@@ -46,56 +52,8 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
   const [duracaoEstimada, setDuracaoEstimada] = useState<number>(perfumeInicial?.duracaoEstimada || 8)
   const [descricao, setDescricao] = useState(perfumeInicial?.descricao || '')
   const [notasPessoais, setNotasPessoais] = useState(perfumeInicial?.notasPessoais || '')
-  const [emoji, setEmoji] = useState(perfumeInicial?.emoji || '✨')
 
-  const [buscandoIA, setBuscandoIA] = useState(false)
-  const [preenchidoComIA, setPreenchidoComIA] = useState(false)
-
-  const handlePreencherComIA = async () => {
-    if (!nome.trim()) {
-      toast.error('Digite pelo menos o nome do perfume para a IA consultar!')
-      return
-    }
-
-    try {
-      setBuscandoIA(true)
-      const res = await fetch('/api/perfume-lookup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: nome.trim(), marca: marca.trim() })
-      })
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}))
-        throw new Error(errJson.error || 'Erro ao buscar dados com IA')
-      }
-
-      const dados = await res.json()
-
-      if (dados.nome) setNome(dados.nome)
-      if (dados.marca) setMarca(dados.marca)
-      if (dados.ano) setAno(dados.ano)
-      if (dados.concentracao) setConcentracao(dados.concentracao)
-      if (dados.familia) setFamilia(dados.familia)
-      if (dados.notas?.topo) setNotasTopo(dados.notas.topo.join(', '))
-      if (dados.notas?.coracao) setNotasCoracao(dados.notas.coracao.join(', '))
-      if (dados.notas?.base) setNotasBase(dados.notas.base.join(', '))
-      if (dados.climasIdeais && Array.isArray(dados.climasIdeais)) setClimasIdeais(dados.climasIdeais)
-      if (dados.ocasioes && Array.isArray(dados.ocasioes)) setOcasioes(dados.ocasioes)
-      if (dados.intensidade) setIntensidade(dados.intensidade)
-      if (dados.sillage) setSillage(dados.sillage)
-      if (dados.duracaoEstimada) setDuracaoEstimada(dados.duracaoEstimada)
-      if (dados.descricao) setDescricao(dados.descricao)
-      if (dados.emoji) setEmoji(dados.emoji)
-
-      setPreenchidoComIA(true)
-      toast.success('Dados preenchidos com inteligência artificial! Você pode revisar e ajustar tudo.')
-    } catch (err: any) {
-      toast.error(err?.message || 'Falha ao buscar com IA. Preencha manualmente.')
-    } finally {
-      setBuscandoIA(false)
-    }
-  }
+  const [salvando, setSalvando] = useState(false)
 
   const toggleClima = (c: Clima) => {
     setClimasIdeais(prev =>
@@ -109,83 +67,228 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
     )
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const parseNotas = (str: string) =>
+    str.split(',').map(s => s.trim()).filter(Boolean)
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!nome.trim() || !marca.trim()) {
-      toast.error('Preencha pelo menos o nome e a marca do perfume!')
+      toast.error('Preencha o nome e a marca do perfume!')
       return
     }
 
-    const parseNotas = (str: string) =>
-      str.split(',').map(s => s.trim()).filter(Boolean)
+    try {
+      setSalvando(true)
 
-    onSalvar({
-      nome: nome.trim(),
-      marca: marca.trim(),
-      ano: ano || undefined,
-      concentracao,
-      familia,
-      notas: {
-        topo: parseNotas(notasTopo).length ? parseNotas(notasTopo) : ['Notas frescas'],
-        coracao: parseNotas(notasCoracao).length ? parseNotas(notasCoracao) : ['Notas florais/aromáticas'],
-        base: parseNotas(notasBase).length ? parseNotas(notasBase) : ['Notas amadeiradas']
-      },
-      climasIdeais: climasIdeais.length ? climasIdeais : ['ameno'],
-      ocasioes: ocasioes.length ? ocasioes : ['casual'],
-      intensidade,
-      sillage,
-      duracaoEstimada: Number(duracaoEstimada) || 8,
-      descricao: descricao.trim() || `Perfume ${nome} da casa ${marca}.`,
-      notasPessoais: notasPessoais.trim() || undefined,
-      emoji: emoji || '✨'
-    })
+      // Se for edição, salva diretamente os dados ajustados pelo usuário
+      if (isEdicao) {
+        await onSalvar({
+          nome: nome.trim(),
+          marca: marca.trim(),
+          ano: ano || undefined,
+          concentracao,
+          familia,
+          notas: {
+            topo: parseNotas(notasTopo).length ? parseNotas(notasTopo) : ['Notas frescas'],
+            coracao: parseNotas(notasCoracao).length ? parseNotas(notasCoracao) : ['Notas florais/aromáticas'],
+            base: parseNotas(notasBase).length ? parseNotas(notasBase) : ['Notas amadeiradas']
+          },
+          climasIdeais: climasIdeais.length ? climasIdeais : ['ameno'],
+          ocasioes: ocasioes.length ? ocasioes : ['casual'],
+          intensidade,
+          sillage,
+          duracaoEstimada: Number(duracaoEstimada) || 8,
+          descricao: descricao.trim() || `Perfume ${nome} da casa ${marca}.`,
+          notasPessoais: notasPessoais.trim() || undefined,
+          emoji: emoji || '✨'
+        })
+        return
+      }
+
+      // Se for novo cadastro: a IA preenche o restante das informações
+      let dadosIA: any = null
+      try {
+        const res = await fetch('/api/perfume-lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: nome.trim(), marca: marca.trim() })
+        })
+
+        if (res.ok) {
+          dadosIA = await res.json()
+        }
+      } catch (errIA) {
+        console.warn('Falha na consulta automática da IA, usando defaults:', errIA)
+      }
+
+      const dadosFinais: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'> = {
+        nome: nome.trim(),
+        marca: marca.trim(),
+        ano: dadosIA?.ano || undefined,
+        concentracao: concentracao,
+        familia: dadosIA?.familia || 'amadeirado',
+        notas: {
+          topo: dadosIA?.notas?.topo?.length ? dadosIA.notas.topo : ['Notas frescas', 'Cítricos'],
+          coracao: dadosIA?.notas?.coracao?.length ? dadosIA.notas.coracao : ['Notas aromáticas', 'Especiarias'],
+          base: dadosIA?.notas?.base?.length ? dadosIA.notas.base : ['Notas amadeiradas', 'Âmbar']
+        },
+        climasIdeais: dadosIA?.climasIdeais?.length ? dadosIA.climasIdeais : ['ameno', 'noturno'],
+        ocasioes: dadosIA?.ocasioes?.length ? dadosIA.ocasioes : ['casual', 'trabalho'],
+        intensidade: (dadosIA?.intensidade >= 1 && dadosIA?.intensidade <= 5) ? dadosIA.intensidade : 3,
+        sillage: (dadosIA?.sillage >= 1 && dadosIA?.sillage <= 5) ? dadosIA.sillage : 3,
+        duracaoEstimada: Number(dadosIA?.duracaoEstimada) || 8,
+        descricao: dadosIA?.descricao || `Fragrância elegante ${nome.trim()} da casa ${marca.trim()}.`,
+        notasPessoais: undefined,
+        emoji: emoji || dadosIA?.emoji || '✨'
+      }
+
+      await onSalvar(dadosFinais)
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao salvar perfume.')
+    } finally {
+      setSalvando(false)
+    }
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-5 text-sm">
-      {/* Botão de Preenchimento Automático por IA */}
-      <div className="rounded-xl border border-gold-500/40 bg-gold-500/5 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-lg bg-gold-500/20 flex items-center justify-center text-gold-500">
-            <Sparkles className="h-5 w-5" />
+  // MODO CADASTRO RÁPIDO (Apenas Nome, Marca, Concentração e Emoji)
+  if (!isEdicao) {
+    return (
+      <form onSubmit={handleSubmit} className="space-y-5 text-sm">
+        {/* Banner Informativo sobre a IA */}
+        <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-3.5 flex items-start gap-3">
+          <div className="h-8 w-8 rounded-lg bg-gold-500/15 flex items-center justify-center text-gold-500 shrink-0 mt-0.5">
+            <Sparkles className="h-4 w-4" />
           </div>
-          <div>
+          <div className="space-y-0.5">
             <p className="font-semibold text-foreground text-xs sm:text-sm">
-              Auto-preenchimento Inteligente
+              Preenchimento Inteligente Automático
             </p>
-            <p className="text-xs text-muted-foreground">
-              Digite o nome do perfume e a IA preencherá as notas, climas e detalhes.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Informe apenas o nome, a marca, a concentração e o emoji. Ao clicar em salvar, a Inteligência Artificial pesquisará a pirâmide olfativa, notas de saída, corpo, fixação e climas ideais para você.
             </p>
           </div>
         </div>
 
-        <Button
-          type="button"
-          onClick={handlePreencherComIA}
-          disabled={buscandoIA || !nome.trim() || !marca.trim()}
-          variant="goldGlow"
-          size="sm"
-          className="w-full sm:w-auto text-xs shrink-0"
-          title={!nome.trim() || !marca.trim() ? 'Preencha o nome e a marca primeiro' : undefined}
-        >
-          {buscandoIA ? (
-            <>
-              <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-              Consultando IA...
-            </>
-          ) : preenchidoComIA ? (
-            <>
-              <Check className="mr-1.5 h-3.5 w-3.5" />
-              Atualizar com IA
-            </>
-          ) : (
-            <>
-              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-              Preencher com IA
-            </>
-          )}
-        </Button>
+        {/* Nome do Perfume e Marca */}
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="nome">Nome do Perfume *</Label>
+            <Input
+              id="nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Ex: Sauvage, Bleu, Aventus, Terre d'Hermès..."
+              required
+              disabled={salvando}
+              autoFocus
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="marca">Casa / Marca *</Label>
+            <Input
+              id="marca"
+              value={marca}
+              onChange={(e) => setMarca(e.target.value)}
+              placeholder="Ex: Dior, Chanel, Creed, Hermès, Natura..."
+              required
+              disabled={salvando}
+            />
+          </div>
+        </div>
+
+        {/* Concentração e Emoji */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="concentracao">Concentração</Label>
+            <select
+              id="concentracao"
+              value={concentracao}
+              onChange={(e) => setConcentracao(e.target.value as Concentracao)}
+              disabled={salvando}
+              className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+            >
+              {CONCENTRACOES.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="emoji">Emoji do Frasco</Label>
+            <Input
+              id="emoji"
+              value={emoji}
+              onChange={(e) => setEmoji(e.target.value)}
+              placeholder="✨"
+              disabled={salvando}
+              className="text-center text-lg h-10"
+            />
+          </div>
+        </div>
+
+        {/* Seleção Rápida de Emoji */}
+        <div className="space-y-1">
+          <span className="text-[11px] text-muted-foreground">Sugestões de emoji:</span>
+          <div className="flex flex-wrap gap-1.5">
+            {EMOJIS_RAPIDOS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                onClick={() => setEmoji(em)}
+                disabled={salvando}
+                className={`h-8 w-8 rounded-lg border text-base flex items-center justify-center transition-all ${
+                  emoji === em
+                    ? 'border-gold-500 bg-gold-500/20 scale-110'
+                    : 'border-border/60 hover:bg-muted/50'
+                }`}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Ações */}
+        <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onCancelar}
+            disabled={salvando}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            variant="goldGlow"
+            disabled={salvando || !nome.trim() || !marca.trim()}
+            className="gap-2"
+          >
+            {salvando ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Consultando IA e salvando...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                <span>Salvar Perfume</span>
+              </>
+            )}
+          </Button>
+        </div>
+      </form>
+    )
+  }
+
+  // MODO EDIÇÃO COMPLETA (Permite ao usuário editar todas as características)
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5 text-sm">
+      <div className="rounded-xl border border-border/80 bg-muted/20 p-3 flex items-center gap-2.5 text-xs text-muted-foreground">
+        <Info className="h-4 w-4 text-gold-500 shrink-0" />
+        <span>Edite as informações e notas do perfume. As alterações serão salvas diretamente no banco de dados.</span>
       </div>
 
       {/* Nome e Marca */}
@@ -196,8 +299,9 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             id="nome"
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            placeholder="Ex: Sauvage, Bleu, Aventus..."
+            placeholder="Ex: Sauvage..."
             required
+            disabled={salvando}
           />
         </div>
 
@@ -207,8 +311,9 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             id="marca"
             value={marca}
             onChange={(e) => setMarca(e.target.value)}
-            placeholder="Ex: Dior, Chanel, Creed..."
+            placeholder="Ex: Dior..."
             required
+            disabled={salvando}
           />
         </div>
       </div>
@@ -223,6 +328,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={ano || ''}
             onChange={(e) => setAno(e.target.value ? Number(e.target.value) : undefined)}
             placeholder="Ex: 2018"
+            disabled={salvando}
           />
         </div>
 
@@ -232,6 +338,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             id="concentracao"
             value={concentracao}
             onChange={(e) => setConcentracao(e.target.value as Concentracao)}
+            disabled={salvando}
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           >
             {CONCENTRACOES.map(c => (
@@ -247,6 +354,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={emoji}
             onChange={(e) => setEmoji(e.target.value)}
             placeholder="🌸"
+            disabled={salvando}
             className="text-center text-lg"
           />
         </div>
@@ -261,6 +369,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
               type="button"
               key={f}
               onClick={() => setFamilia(f)}
+              disabled={salvando}
               className={`text-xs px-2.5 py-1 rounded-full transition-all border ${
                 familia === f
                   ? 'bg-gold-500 text-black font-semibold border-gold-500 shadow-sm shadow-gold-500/20'
@@ -286,6 +395,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={notasTopo}
             onChange={(e) => setNotasTopo(e.target.value)}
             placeholder="Bergamota, Pimenta, Limão..."
+            disabled={salvando}
           />
         </div>
 
@@ -296,6 +406,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={notasCoracao}
             onChange={(e) => setNotasCoracao(e.target.value)}
             placeholder="Lavanda, Gerânio, Pimenta Rosa..."
+            disabled={salvando}
           />
         </div>
 
@@ -306,6 +417,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={notasBase}
             onChange={(e) => setNotasBase(e.target.value)}
             placeholder="Ambroxan, Cedro, Ládano..."
+            disabled={salvando}
           />
         </div>
       </div>
@@ -321,6 +433,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
                 type="button"
                 key={c}
                 onClick={() => toggleClima(c)}
+                disabled={salvando}
                 className={`text-xs px-2.5 py-1 rounded-full transition-all border ${
                   selected
                     ? 'bg-gold-500/20 border-gold-500 text-gold-600 dark:text-gold-300 font-semibold'
@@ -345,6 +458,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
                 type="button"
                 key={o}
                 onClick={() => toggleOcasiao(o)}
+                disabled={salvando}
                 className={`text-xs px-2.5 py-1 rounded-full transition-all border ${
                   selected
                     ? 'bg-gold-500/20 border-gold-500 text-gold-600 dark:text-gold-300 font-semibold'
@@ -366,6 +480,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             id="intensidade"
             value={intensidade}
             onChange={(e) => setIntensidade(Number(e.target.value) as any)}
+            disabled={salvando}
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm"
           >
             {[1, 2, 3, 4, 5].map(v => (
@@ -380,6 +495,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             id="sillage"
             value={sillage}
             onChange={(e) => setSillage(Number(e.target.value) as any)}
+            disabled={salvando}
             className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm"
           >
             {[1, 2, 3, 4, 5].map(v => (
@@ -397,6 +513,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             onChange={(e) => setDuracaoEstimada(Number(e.target.value))}
             min={1}
             max={48}
+            disabled={salvando}
           />
         </div>
       </div>
@@ -409,6 +526,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           rows={2}
+          disabled={salvando}
           className="w-full rounded-lg border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           placeholder="Descrição refinada da fragrância..."
         />
@@ -421,6 +539,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           value={notasPessoais}
           onChange={(e) => setNotasPessoais(e.target.value)}
           rows={2}
+          disabled={salvando}
           className="w-full rounded-lg border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           placeholder="Ex: Ótimo para assinar reuniões; recebo muitos elogios..."
         />
@@ -428,11 +547,27 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
 
       {/* Botões de Ação */}
       <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
-        <Button type="button" variant="ghost" onClick={onCancelar}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancelar}
+          disabled={salvando}
+        >
           Cancelar
         </Button>
-        <Button type="submit" variant="goldGlow">
-          Salvar na Coleção
+        <Button
+          type="submit"
+          variant="goldGlow"
+          disabled={salvando}
+        >
+          {salvando ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Salvando...
+            </>
+          ) : (
+            'Salvar Alterações'
+          )}
         </Button>
       </div>
     </form>
