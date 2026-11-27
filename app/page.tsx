@@ -12,8 +12,9 @@ import { PerfumeCard } from '@/components/perfume/PerfumeCard'
 import { PerfumeForm } from '@/components/perfume/PerfumeForm'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Plus, ArrowRight, Sparkles, Flame } from 'lucide-react'
+import { Plus, ArrowRight, Sparkles, Flame, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Perfume } from '@/types'
 
 export default function HomePage() {
   const { clima, carregando: carregandoClima, erro: erroClima, buscarClima } = useClima()
@@ -22,6 +23,7 @@ export default function HomePage() {
   const { user } = useAuth()
 
   const [modalAberto, setModalAberto] = useState(false)
+  const [salvandoPerfume, setSalvandoPerfume] = useState<{ nome: string; marca: string; emoji: string } | null>(null)
 
   const getSaudacao = () => {
     const hora = new Date().getHours()
@@ -30,7 +32,7 @@ export default function HomePage() {
     return 'Boa noite'
   }
 
-  // Fix 6: pega o primeiro nome do Google, ou "conhecedor" como fallback
+  // Pega o primeiro nome do Google, ou "conhecedor" como fallback
   const getPrimeiroNome = () => {
     const nomeCompleto = user?.user_metadata?.full_name || user?.user_metadata?.name
     if (nomeCompleto) {
@@ -39,10 +41,71 @@ export default function HomePage() {
     return 'conhecedor'
   }
 
-  const handleSalvarPerfume = async (dados: any) => {
-    await criarPerfume(dados)
+  // Ao salvar perfume: fecha o pop up imediatamente e exibe o carregamento até adicionar
+  const handleSalvarPerfume = async (dadosBasicos: any) => {
+    // 1. Fecha o modal no mesmo instante
     setModalAberto(false)
-    toast.success('Perfume adicionado com sucesso!')
+
+    // 2. Ativa indicador de carregamento na tela e toast
+    setSalvandoPerfume({
+      nome: dadosBasicos.nome,
+      marca: dadosBasicos.marca,
+      emoji: dadosBasicos.emoji || '✨'
+    })
+
+    const toastId = toast.loading(`Consultando IA para ${dadosBasicos.nome}...`, {
+      description: 'Identificando pirâmide olfativa e notas com IA'
+    })
+
+    try {
+      // 3. Consulta a IA via API
+      const res = await fetch('/api/perfume-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nome: dadosBasicos.nome.trim(),
+          marca: dadosBasicos.marca.trim()
+        })
+      })
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}))
+        const msg = errJson.error || errJson.detalhes || `Erro HTTP ${res.status}`
+        throw new Error(msg)
+      }
+
+      const dadosIA = await res.json()
+
+      const dadosFinais: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'> = {
+        nome: dadosBasicos.nome.trim(),
+        marca: dadosBasicos.marca.trim(),
+        ano: dadosIA?.ano || undefined,
+        concentracao: dadosBasicos.concentracao || 'EDP',
+        familia: dadosIA?.familia || 'amadeirado',
+        notas: {
+          topo: dadosIA?.notas?.topo?.length ? dadosIA.notas.topo : ['Notas frescas', 'Cítricos'],
+          coracao: dadosIA?.notas?.coracao?.length ? dadosIA.notas.coracao : ['Notas aromáticas', 'Especiarias'],
+          base: dadosIA?.notas?.base?.length ? dadosIA.notas.base : ['Notas amadeiradas', 'Âmbar']
+        },
+        climasIdeais: dadosIA?.climasIdeais?.length ? dadosIA.climasIdeais : ['ameno', 'noturno'],
+        ocasioes: dadosIA?.ocasioes?.length ? dadosIA.ocasioes : ['casual', 'trabalho'],
+        intensidade: (dadosIA?.intensidade >= 1 && dadosIA?.intensidade <= 5) ? dadosIA.intensidade : 3,
+        sillage: (dadosIA?.sillage >= 1 && dadosIA?.sillage <= 5) ? dadosIA.sillage : 3,
+        duracaoEstimada: Number(dadosIA?.duracaoEstimada) || 8,
+        descricao: dadosIA?.descricao || `Fragrância elegante ${dadosBasicos.nome} da casa ${dadosBasicos.marca}.`,
+        notasPessoais: undefined,
+        emoji: dadosBasicos.emoji || dadosIA?.emoji || '✨'
+      }
+
+      // 4. Salva no banco de dados e atualiza a coleção
+      await criarPerfume(dadosFinais)
+      toast.success(`${dadosBasicos.nome} adicionado com sucesso!`, { id: toastId })
+    } catch (err: any) {
+      console.error('Erro ao adicionar perfume com IA:', err)
+      toast.error(`Perfume não cadastrado: ${err?.message || 'Falha na consulta da IA'}`, { id: toastId })
+    } finally {
+      setSalvandoPerfume(null)
+    }
   }
 
   return (
@@ -85,6 +148,29 @@ export default function HomePage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Card de Progresso enquanto a IA cataloga o perfume */}
+      {salvandoPerfume && (
+        <div className="rounded-2xl border border-gold-500/50 bg-gold-500/10 p-4 sm:p-5 flex items-center gap-3.5 animate-pulse shadow-lg shadow-gold-500/5">
+          <div className="h-12 w-12 rounded-2xl bg-gold-500/20 border border-gold-500/30 flex items-center justify-center text-2xl shrink-0">
+            {salvandoPerfume.emoji}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
+                Catalogando com Inteligência Artificial...
+              </span>
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-gold-500" />
+            </div>
+            <h4 className="font-serif text-base sm:text-lg font-bold text-foreground truncate">
+              {salvandoPerfume.nome} <span className="font-sans text-xs text-muted-foreground font-normal">({salvandoPerfume.marca})</span>
+            </h4>
+            <p className="text-xs text-muted-foreground truncate">
+              Identificando pirâmide olfativa, notas de saída, corpo, rastro e climas ideais.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Widget de Clima do Dia */}
       <section>

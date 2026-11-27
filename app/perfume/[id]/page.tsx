@@ -20,7 +20,8 @@ import {
   Radio, 
   Calendar,
   Sparkles,
-  HeartHandshake
+  HeartHandshake,
+  Loader2
 } from 'lucide-react'
 import { getFamiliaLabel, getClimaLabel, getOcasiaoLabel } from '@/lib/clima'
 import { toast } from 'sonner'
@@ -32,29 +33,103 @@ export default function DetalhePerfumePage() {
   
   const id = Array.isArray(params?.id) ? params.id[0] : (params?.id as string)
   const [perfume, setPerfume] = useState<Perfume | null>(null)
+  const [carregando, setCarregando] = useState(true)
   const [modalEdicao, setModalEdicao] = useState(false)
+  const [voltando, setVoltando] = useState(false)
 
   useEffect(() => {
     let cancelado = false
+    setCarregando(true)
+
     if (id) {
-      Promise.resolve(buscarPorId(id)).then((encontrado) => {
-        if (!cancelado && encontrado) {
-          setPerfume(encontrado)
-        }
-      })
+      Promise.resolve(buscarPorId(id))
+        .then((encontrado) => {
+          if (!cancelado) {
+            setPerfume(encontrado || null)
+          }
+        })
+        .catch((err) => {
+          console.error('Erro ao buscar perfume:', err)
+        })
+        .finally(() => {
+          if (!cancelado) {
+            setCarregando(false)
+          }
+        })
+    } else {
+      setCarregando(false)
     }
+
     return () => {
       cancelado = true
     }
   }, [id, buscarPorId])
 
+  const handleVoltar = () => {
+    setVoltando(true)
+    router.push('/colecao')
+  }
+
+  // TELA DE CARREGAMENTO ELEGANTE (Nunca mostra erro enquanto carrega)
+  if (carregando) {
+    return (
+      <div className="container mx-auto max-w-4xl px-3.5 sm:px-6 py-6 sm:py-10 space-y-6 animate-pulse">
+        {/* Barra superior skeleton */}
+        <div className="flex items-center justify-between">
+          <div className="h-9 w-28 rounded-xl bg-muted/60" />
+          <div className="flex gap-2">
+            <div className="h-9 w-20 rounded-xl bg-muted/60" />
+            <div className="h-9 w-20 rounded-xl bg-muted/60" />
+          </div>
+        </div>
+
+        {/* Card Principal Skeleton */}
+        <div className="rounded-3xl border border-gold-500/20 bg-card/60 p-6 sm:p-8 space-y-4">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+            <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-gold-500/10 border border-gold-500/20 flex items-center justify-center">
+              <Loader2 className="h-8 w-8 text-gold-500 animate-spin" />
+            </div>
+            <div className="flex-1 space-y-3 w-full">
+              <div className="h-4 w-32 bg-muted/60 rounded" />
+              <div className="h-8 w-3/4 bg-muted/60 rounded" />
+              <div className="flex gap-2">
+                <div className="h-6 w-20 bg-muted/50 rounded-full" />
+                <div className="h-6 w-28 bg-muted/50 rounded-full" />
+              </div>
+              <div className="h-4 w-full bg-muted/40 rounded mt-3" />
+            </div>
+          </div>
+        </div>
+
+        {/* Grid Skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-64 rounded-2xl bg-muted/30 border border-border/50" />
+          <div className="h-64 rounded-2xl bg-muted/30 border border-border/50" />
+        </div>
+
+        <div className="text-center pt-2">
+          <span className="text-xs text-muted-foreground flex items-center justify-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-gold-500 animate-spin-slow" />
+            Carregando notas e pirâmide olfativa...
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  // TELA DE NÃO ENCONTRADO (Apenas se terminou de carregar de verdade e não existe)
   if (!perfume) {
     return (
-      <div className="container mx-auto max-w-4xl px-4 py-16 text-center space-y-4">
+      <div className="container mx-auto max-w-4xl px-4 py-16 text-center space-y-4 animate-fade-in">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+          ✨
+        </div>
         <h2 className="font-serif text-2xl font-bold">Fragrância não encontrada</h2>
-        <p className="text-muted-foreground text-sm">Este perfume pode ter sido removido ou não existe.</p>
+        <p className="text-muted-foreground text-sm max-w-md mx-auto">
+          Este perfume pode ter sido removido ou o identificador não foi localizado na sua coleção.
+        </p>
         <Link href="/colecao">
-          <Button variant="goldGlow" size="sm">
+          <Button variant="goldGlow" size="sm" className="rounded-xl">
             Voltar para a Coleção
           </Button>
         </Link>
@@ -84,13 +159,21 @@ export default function DetalhePerfumePage() {
       
       {/* Botão Voltar & Ações */}
       <div className="flex items-center justify-between gap-2">
-        <Link href="/colecao">
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs h-9 sm:h-8 px-2 sm:px-3 rounded-xl">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleVoltar}
+          disabled={voltando}
+          className="gap-1.5 text-xs h-9 sm:h-8 px-2 sm:px-3 rounded-xl"
+        >
+          {voltando ? (
+            <Loader2 className="h-4 w-4 animate-spin text-gold-500" />
+          ) : (
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Voltar para Coleção</span>
-            <span className="sm:hidden">Voltar</span>
-          </Button>
-        </Link>
+          )}
+          <span className="hidden sm:inline">Voltar para Coleção</span>
+          <span className="sm:hidden">Voltar</span>
+        </Button>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Button
@@ -175,7 +258,7 @@ export default function DetalhePerfumePage() {
         <div className="space-y-6">
           
           {/* Intensidade e Sillage */}
-          <Card className="border-border/70">
+          <Card className="border-border/70 rounded-2xl">
             <CardContent className="p-5 space-y-4">
               <h3 className="font-serif text-base font-bold text-foreground flex items-center gap-2">
                 <Activity className="h-4 w-4 text-gold-500" />
@@ -192,7 +275,7 @@ export default function DetalhePerfumePage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Sillage (Rastro de Projeção):</span>
+                  <span className="text-muted-foreground">Projeção (Sillage):</span>
                   <div className="flex items-center gap-1 text-amber-500 font-semibold">
                     <span>{perfume.sillage}/5</span>
                     <span>{'★'.repeat(perfume.sillage)}{'☆'.repeat(5 - perfume.sillage)}</span>
@@ -203,7 +286,7 @@ export default function DetalhePerfumePage() {
           </Card>
 
           {/* Climas Ideais Recomendados */}
-          <Card className="border-border/70">
+          <Card className="border-border/70 rounded-2xl">
             <CardContent className="p-5 space-y-3">
               <h3 className="font-serif text-base font-bold text-foreground">
                 Climas Ideais de Evaporação
@@ -219,7 +302,7 @@ export default function DetalhePerfumePage() {
           </Card>
 
           {/* Ocasiões */}
-          <Card className="border-border/70">
+          <Card className="border-border/70 rounded-2xl">
             <CardContent className="p-5 space-y-3">
               <h3 className="font-serif text-base font-bold text-foreground flex items-center gap-2">
                 <HeartHandshake className="h-4 w-4 text-gold-500" />
@@ -237,7 +320,7 @@ export default function DetalhePerfumePage() {
 
           {/* Notas Pessoais do Usuário */}
           {perfume.notasPessoais && (
-            <Card className="border-gold-500/30 bg-gold-500/5">
+            <Card className="border-gold-500/30 bg-gold-500/5 rounded-2xl">
               <CardContent className="p-5 space-y-2">
                 <h3 className="font-serif text-sm font-bold text-gold-600 dark:text-gold-400 flex items-center gap-2">
                   <Sparkles className="h-4 w-4" />

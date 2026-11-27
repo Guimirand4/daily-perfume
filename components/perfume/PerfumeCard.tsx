@@ -11,7 +11,8 @@ import {
   Trash2, 
   Eye, 
   Activity,
-  Radio
+  Radio,
+  Loader2
 } from 'lucide-react'
 import { getFamiliaLabel, getClimaLabel } from '@/lib/clima'
 import { NotasOlfativas } from './NotasOlfativas'
@@ -23,6 +24,7 @@ interface PerfumeCardProps {
 
 export function PerfumeCard({ perfume, onExcluir }: PerfumeCardProps) {
   const [confirmandoExcluir, setConfirmandoExcluir] = useState(false)
+  const [navegando, setNavegando] = useState(false)
 
   return (
     <Card className="group relative overflow-hidden rounded-2xl border-border/80 bg-card hover:border-gold-500/50 hover:shadow-xl hover:shadow-gold-500/5 transition-all duration-300 flex flex-col justify-between">
@@ -105,10 +107,28 @@ export function PerfumeCard({ perfume, onExcluir }: PerfumeCardProps) {
 
         {/* Rodapé com Ações Touch-Friendly */}
         <div className="mt-4 pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-          <Link href={`/perfume/${perfume.id}`} className="flex-1">
-            <Button variant="outline" size="sm" className="w-full text-xs h-9 sm:h-8 gap-1.5 hover:border-gold-500 hover:text-gold-500 rounded-xl">
-              <Eye className="h-3.5 w-3.5" />
-              Ver Detalhes
+          <Link
+            href={`/perfume/${perfume.id}`}
+            className="flex-1"
+            onClick={() => setNavegando(true)}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={navegando}
+              className="w-full text-xs h-9 sm:h-8 gap-1.5 hover:border-gold-500 hover:text-gold-500 rounded-xl"
+            >
+              {navegando ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-gold-500" />
+                  Carregando...
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  Ver Detalhes
+                </>
+              )}
             </Button>
           </Link>
 

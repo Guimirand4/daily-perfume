@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import { RecomendacaoDia } from '@/types'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Sparkles, Trophy, ArrowRight, ShieldCheck } from 'lucide-react'
+import { Sparkles, Trophy, ArrowRight, ShieldCheck, Loader2 } from 'lucide-react'
 import { getFamiliaLabel } from '@/lib/clima'
 
 interface RecomendacaoCardProps {
@@ -38,6 +38,7 @@ const posicaoConfig: Record<number, { numBg: string; numText: string; borderClas
 
 export function RecomendacaoCard({ recomendacao, posicao }: RecomendacaoCardProps) {
   const { perfume, score, destaque, motivo } = recomendacao
+  const [navegando, setNavegando] = useState(false)
   const cfg = posicaoConfig[posicao] ?? {
     numBg: 'bg-gold-500',
     numText: 'text-black',
@@ -98,9 +99,27 @@ export function RecomendacaoCard({ recomendacao, posicao }: RecomendacaoCardProp
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>{score}% afinidade</span>
             </div>
-            <Link href={`/perfume/${perfume.id}`} className="mt-1">
-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-gold-600 dark:text-gold-400 hover:text-gold-500 px-2">
-                Ver Frasco <ArrowRight className="h-3 w-3" />
+            <Link
+              href={`/perfume/${perfume.id}`}
+              className="mt-1"
+              onClick={() => setNavegando(true)}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={navegando}
+                className="h-7 text-xs gap-1 text-gold-600 dark:text-gold-400 hover:text-gold-500 px-2"
+              >
+                {navegando ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin text-gold-500" />
+                    Abrindo...
+                  </>
+                ) : (
+                  <>
+                    Ver Frasco <ArrowRight className="h-3 w-3" />
+                  </>
+                )}
               </Button>
             </Link>
           </div>
@@ -136,9 +155,26 @@ export function RecomendacaoCard({ recomendacao, posicao }: RecomendacaoCardProp
           <span className="text-[11px] text-muted-foreground">
             Fixação estimada: ~{perfume.duracaoEstimada}h
           </span>
-          <Link href={`/perfume/${perfume.id}`}>
-            <Button variant="outline" size="sm" className="h-7 text-xs gap-1 text-gold-600 dark:text-gold-400 border-gold-500/30 hover:bg-gold-500/10 px-3">
-              Ver Frasco <ArrowRight className="h-3 w-3" />
+          <Link
+            href={`/perfume/${perfume.id}`}
+            onClick={() => setNavegando(true)}
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={navegando}
+              className="h-7 text-xs gap-1 text-gold-600 dark:text-gold-400 border-gold-500/30 hover:bg-gold-500/10 px-3"
+            >
+              {navegando ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin text-gold-500" />
+                  Abrindo...
+                </>
+              ) : (
+                <>
+                  Ver Frasco <ArrowRight className="h-3 w-3" />
+                </>
+              )}
             </Button>
           </Link>
         </div>
