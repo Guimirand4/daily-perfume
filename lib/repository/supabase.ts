@@ -73,25 +73,9 @@ export function createSupabasePerfumeRepository(): IPerfumeRepository {
         return LocalStoragePerfumeRepository.listar()
       }
 
-      // Se o usuário acabou de criar a conta e não tem nenhum perfume no banco, 
-      // sincronizamos os perfumes locais para a nuvem dele
+      // Se o usuário está logado mas não tem perfumes ainda, retorna vazio
+      // (coleção começa do zero — os 3 demos são só para visitantes não logados)
       if (!data || data.length === 0) {
-        const locais = await LocalStoragePerfumeRepository.listar()
-        if (locais.length > 0) {
-          try {
-            const batch = locais.map(p => perfumeParaDb(p, user.id))
-            const { data: inserted } = await supabase
-              .from('perfumes')
-              .insert(batch)
-              .select()
-
-            if (inserted && inserted.length > 0) {
-              return inserted.map(dbParaPerfume)
-            }
-          } catch (syncErr) {
-            console.warn('Falha na sincronização inicial:', syncErr)
-          }
-        }
         return []
       }
 

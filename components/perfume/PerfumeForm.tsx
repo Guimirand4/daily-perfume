@@ -163,10 +163,11 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
         <Button
           type="button"
           onClick={handlePreencherComIA}
-          disabled={buscandoIA}
+          disabled={buscandoIA || !nome.trim() || !marca.trim()}
           variant="goldGlow"
           size="sm"
           className="w-full sm:w-auto text-xs shrink-0"
+          title={!nome.trim() || !marca.trim() ? 'Preencha o nome e a marca primeiro' : undefined}
         >
           {buscandoIA ? (
             <>

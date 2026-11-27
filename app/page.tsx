@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useClima } from '@/hooks/useClima'
 import { usePerfumes } from '@/hooks/usePerfumes'
 import { useRecomendacoes } from '@/hooks/useRecomendacoes'
+import { useAuth } from '@/hooks/useAuth'
 import { ClimaWidget } from '@/components/clima/ClimaWidget'
 import { RecomendacaoList } from '@/components/recomendacao/RecomendacaoList'
 import { PerfumeCard } from '@/components/perfume/PerfumeCard'
@@ -18,6 +19,7 @@ export default function HomePage() {
   const { clima, carregando: carregandoClima, erro: erroClima, buscarClima } = useClima()
   const { perfumes, carregando: carregandoPerfumes, criarPerfume, excluirPerfume } = usePerfumes()
   const { recomendacoes, carregando: carregandoRec } = useRecomendacoes(perfumes, clima)
+  const { user } = useAuth()
 
   const [modalAberto, setModalAberto] = useState(false)
 
@@ -26,6 +28,15 @@ export default function HomePage() {
     if (hora >= 5 && hora < 12) return 'Bom dia'
     if (hora >= 12 && hora < 18) return 'Boa tarde'
     return 'Boa noite'
+  }
+
+  // Fix 6: pega o primeiro nome do Google, ou "conhecedor" como fallback
+  const getPrimeiroNome = () => {
+    const nomeCompleto = user?.user_metadata?.full_name || user?.user_metadata?.name
+    if (nomeCompleto) {
+      return nomeCompleto.split(' ')[0]
+    }
+    return 'conhecedor'
   }
 
   const handleSalvarPerfume = async (dados: any) => {
@@ -45,7 +56,7 @@ export default function HomePage() {
             <span>Guia Olfativo Diário</span>
           </div>
           <h1 className="mt-1 font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
-            {getSaudacao()}, conhecedor.
+            {getSaudacao()}, {getPrimeiroNome()}.
           </h1>
           <p className="mt-1 text-sm text-muted-foreground max-w-xl">
             A temperatura da sua pele e a umidade do ar alteram a evaporação das notas aromáticas. Descubra qual perfume harmoniza com o seu dia.
