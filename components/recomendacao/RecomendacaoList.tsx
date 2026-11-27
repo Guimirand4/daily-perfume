@@ -3,7 +3,7 @@
 import React from 'react'
 import { RecomendacaoDia } from '@/types'
 import { RecomendacaoCard } from './RecomendacaoCard'
-import { Sparkles, Loader2, Library, Plus } from 'lucide-react'
+import { Loader2, Library, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
@@ -11,6 +11,7 @@ interface RecomendacaoListProps {
   recomendacoes: RecomendacaoDia[]
   carregando: boolean
   temPerfumes: boolean
+  isCatalogando?: boolean
   onAdicionarPrimeiro?: () => void
 }
 
@@ -18,6 +19,7 @@ export function RecomendacaoList({
   recomendacoes,
   carregando,
   temPerfumes,
+  isCatalogando,
   onAdicionarPrimeiro
 }: RecomendacaoListProps) {
   if (!temPerfumes) {
@@ -35,23 +37,26 @@ export function RecomendacaoList({
           </p>
         </div>
 
-        {onAdicionarPrimeiro ? (
-          <Button
-            variant="goldGlow"
-            size="sm"
-            onClick={onAdicionarPrimeiro}
-            className="text-xs rounded-xl shadow-md gap-1.5 h-10 px-4"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Adicionar Meu Primeiro Perfume</span>
-          </Button>
-        ) : (
-          <Link href="/colecao">
-            <Button variant="goldGlow" size="sm" className="text-xs rounded-xl shadow-md gap-1.5 h-10 px-4">
+        {/* Se estiver catalogando um perfume, oculta os botões de adicionar */}
+        {!isCatalogando && (
+          onAdicionarPrimeiro ? (
+            <Button
+              variant="goldGlow"
+              size="sm"
+              onClick={onAdicionarPrimeiro}
+              className="text-xs rounded-xl shadow-md gap-1.5 h-10 px-4"
+            >
               <Plus className="h-4 w-4" />
               <span>Adicionar Meu Primeiro Perfume</span>
             </Button>
-          </Link>
+          ) : (
+            <Link href="/colecao">
+              <Button variant="goldGlow" size="sm" className="text-xs rounded-xl shadow-md gap-1.5 h-10 px-4">
+                <Plus className="h-4 w-4" />
+                <span>Adicionar Meu Primeiro Perfume</span>
+              </Button>
+            </Link>
+          )
         )}
       </div>
     )

@@ -6,6 +6,7 @@ import { useClima } from '@/hooks/useClima'
 import { usePerfumes } from '@/hooks/usePerfumes'
 import { useRecomendacoes } from '@/hooks/useRecomendacoes'
 import { useAuth } from '@/hooks/useAuth'
+import { useCatalogando } from '@/hooks/useCatalogando'
 import { ClimaWidget } from '@/components/clima/ClimaWidget'
 import { RecomendacaoList } from '@/components/recomendacao/RecomendacaoList'
 import { PerfumeCard } from '@/components/perfume/PerfumeCard'
@@ -21,9 +22,9 @@ export default function HomePage() {
   const { perfumes, carregando: carregandoPerfumes, criarPerfume, excluirPerfume } = usePerfumes()
   const { recomendacoes, carregando: carregandoRec } = useRecomendacoes(perfumes, clima)
   const { user } = useAuth()
+  const { catalogando, isCatalogando, iniciarCatalogacao, finalizarCatalogacao } = useCatalogando()
 
   const [modalAberto, setModalAberto] = useState(false)
-  const [salvandoPerfume, setSalvandoPerfume] = useState<{ nome: string; marca: string; emoji: string } | null>(null)
 
   const getSaudacao = () => {
     const hora = new Date().getHours()
@@ -46,8 +47,8 @@ export default function HomePage() {
     // 1. Fecha o modal no mesmo instante
     setModalAberto(false)
 
-    // 2. Ativa indicador de carregamento na tela e toast
-    setSalvandoPerfume({
+    // 2. Ativa indicador global de catalogação (oculta botões de adicionar em todas as telas)
+    iniciarCatalogacao({
       nome: dadosBasicos.nome,
       marca: dadosBasicos.marca,
       emoji: dadosBasicos.emoji || '✨'
@@ -104,7 +105,7 @@ export default function HomePage() {
       console.error('Erro ao adicionar perfume com IA:', err)
       toast.error(`Perfume não cadastrado: ${err?.message || 'Falha na consulta da IA'}`, { id: toastId })
     } finally {
-      setSalvandoPerfume(null)
+      finalizarCatalogacao()
     }
   }
 
@@ -126,34 +127,36 @@ export default function HomePage() {
           </p>
         </div>
 
-        {/* Botão de Adicionar Perfume Rápido */}
-        <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-          <DialogTrigger asChild>
-            <Button variant="goldGlow" size="default" className="w-full sm:w-auto gap-2 shrink-0 h-10 sm:h-10 text-xs sm:text-sm rounded-xl font-medium shadow-md">
-              <Plus className="h-4 w-4" />
-              <span>Adicionar Frasco</span>
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-xl font-serif">
-                <Sparkles className="h-5 w-5 text-gold-500" />
-                Cadastrar Perfume com IA
-              </DialogTitle>
-            </DialogHeader>
-            <PerfumeForm
-              onSalvar={handleSalvarPerfume}
-              onCancelar={() => setModalAberto(false)}
-            />
-          </DialogContent>
-        </Dialog>
+        {/* Botão de Adicionar Perfume Rápido (Oculto enquanto estiver catalogando um perfume) */}
+        {!isCatalogando && (
+          <Dialog open={modalAberto} onOpenChange={setModalAberto}>
+            <DialogTrigger asChild>
+              <Button variant="goldGlow" size="default" className="w-full sm:w-auto gap-2 shrink-0 h-10 sm:h-10 text-xs sm:text-sm rounded-xl font-medium shadow-md">
+                <Plus className="h-4 w-4" />
+                <span>Adicionar Frasco</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-xl">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 text-xl font-serif">
+                  <Sparkles className="h-5 w-5 text-gold-500" />
+                  Cadastrar Perfume com IA
+                </DialogTitle>
+              </DialogHeader>
+              <PerfumeForm
+                onSalvar={handleSalvarPerfume}
+                onCancelar={() => setModalAberto(false)}
+              />
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       {/* Card de Progresso enquanto a IA cataloga o perfume */}
-      {salvandoPerfume && (
+      {catalogando && (
         <div className="rounded-2xl border border-gold-500/50 bg-gold-500/10 p-4 sm:p-5 flex items-center gap-3.5 animate-pulse shadow-lg shadow-gold-500/5">
           <div className="h-12 w-12 rounded-2xl bg-gold-500/20 border border-gold-500/30 flex items-center justify-center text-2xl shrink-0">
-            {salvandoPerfume.emoji}
+            {catalogando.emoji}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -163,7 +166,7 @@ export default function HomePage() {
               <Loader2 className="h-3.5 w-3.5 animate-spin text-gold-500" />
             </div>
             <h4 className="font-serif text-base sm:text-lg font-bold text-foreground truncate">
-              {salvandoPerfume.nome} <span className="font-sans text-xs text-muted-foreground font-normal">({salvandoPerfume.marca})</span>
+              {catalogando.nome} <span className="font-sans text-xs text-muted-foreground font-normal">({catalogando.marca})</span>
             </h4>
             <p className="text-xs text-muted-foreground truncate">
               Identificando pirâmide olfativa, notas de saída, corpo, rastro e climas ideais.
@@ -189,6 +192,7 @@ export default function HomePage() {
           recomendacoes={recomendacoes}
           carregando={carregandoRec}
           temPerfumes={perfumes.length > 0}
+          isCatalogando={isCatalogando}
           onAdicionarPrimeiro={() => setModalAberto(true)}
         />
       </section>
