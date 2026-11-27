@@ -64,7 +64,14 @@ Retorne EXCLUSIVAMENTE um array JSON puro (sem markdown, sem \`\`\`json):
 ]
 `
 
-      const response = await model.generateContent(prompt)
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Timeout de 10s no Gemini para recomendações')), 10000)
+      })
+
+      const response: any = await Promise.race([
+        model.generateContent(prompt),
+        timeoutPromise
+      ])
       let text = response.response.text().trim()
       text = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
 

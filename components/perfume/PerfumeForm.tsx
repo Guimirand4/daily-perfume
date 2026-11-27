@@ -107,20 +107,21 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
       }
 
       // Se for novo cadastro: a IA preenche o restante das informações
-      let dadosIA: any = null
-      try {
-        const res = await fetch('/api/perfume-lookup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome: nome.trim(), marca: marca.trim() })
-        })
+      const res = await fetch('/api/perfume-lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: nome.trim(), marca: marca.trim() })
+      })
 
-        if (res.ok) {
-          dadosIA = await res.json()
-        }
-      } catch (errIA) {
-        console.warn('Falha na consulta automática da IA, usando defaults:', errIA)
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}))
+        const msg = errJson.error || errJson.detalhes || `Erro HTTP ${res.status}`
+        console.error('Erro na API de IA:', errJson)
+        toast.error(`Perfume não cadastrado: ${msg}`)
+        return
       }
+
+      const dadosIA = await res.json()
 
       const dadosFinais: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'> = {
         nome: nome.trim(),

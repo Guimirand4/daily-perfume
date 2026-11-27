@@ -5,15 +5,15 @@ export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
   try {
-    const { nome, marca } = await req.json()
+    const { nome, marca } = await req.json().catch(() => ({}))
 
-    if (!nome) {
+    if (!nome || !nome.trim()) {
       return NextResponse.json({ error: 'Nome do perfume é obrigatório' }, { status: 400 })
     }
 
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
-      return NextResponse.json({ error: 'Chave GEMINI_API_KEY não configurada' }, { status: 500 })
+      return NextResponse.json({ error: 'Chave GEMINI_API_KEY não configurada no servidor' }, { status: 500 })
     }
 
     const genAI = new GoogleGenerativeAI(apiKey)
@@ -56,7 +56,16 @@ REGRAS RÍGIDAS DE VALORES:
 - "emoji" escolha um emoji que combine perfeitamente (ex: 🌹, 🌊, 🌲, 🍋, 🍫, 💎, 🌙, 👑, 🔥, 🍃)
 `
 
-    const response = await model.generateContent(prompt)
+    // Timeout de 10 segundos para a chamada da IA
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Tempo limite de 10 segundos excedido ao consultar a API do Gemini')), 10000)
+    })
+
+    const response: any = await Promise.race([
+      model.generateContent(prompt),
+      timeoutPromise
+    ])
+
     let rawText = response.response.text().trim()
 
     // Limpar blocos de código se a IA colocar
@@ -65,9 +74,13 @@ REGRAS RÍGIDAS DE VALORES:
     const parsed = JSON.parse(rawText)
     return NextResponse.json(parsed)
   } catch (error: any) {
-    console.error('Erro no perfume-lookup:', error)
+    console.error('Erro detalhado no perfume-lookup:', error)
     return NextResponse.json(
-      { error: error?.message || 'Falha ao processar perfume com IA' },
+      { 
+        error: error?.message || 'Falha ao processar perfume com IA',
+        status: 500,
+        detalhes: error?.toString()
+      },
       { status: 500 }
     )
   }
