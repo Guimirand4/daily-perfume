@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import { Perfume, DadosClima } from '@/types'
 import { categorizarClima } from '@/lib/clima'
 import { gerarRecomendacoesLocais } from '@/lib/recomendacao'
+import { gerarConteudoComFallback } from '@/lib/gemini'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +28,6 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-      const genAI = new GoogleGenerativeAI(apiKey)
       const climasCategorizados = categorizarClima(clima).join(', ')
 
       const prompt = `
@@ -62,34 +61,10 @@ Retorne EXCLUSIVAMENTE um array JSON puro (sem markdown, sem \`\`\`json):
 ]
 `
 
-      const modelos = ['gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']
-      let text: string | null = null
+      const { texto } = await gerarConteudoComFallback(prompt, 12000)
 
-      for (const nomeModelo of modelos) {
-        try {
-          const model = genAI.getGenerativeModel({ model: nomeModelo })
-          const timeoutPromise = new Promise((_, reject) => {
-            setTimeout(() => reject(new Error('Timeout no Gemini para recomendações')), 20000)
-          })
-
-          const response: any = await Promise.race([
-            model.generateContent(prompt),
-            timeoutPromise
-          ])
-
-          text = response.response.text().trim()
-          if (text) break
-        } catch (e) {
-          console.warn(`Recomendação com ${nomeModelo} falhou:`, e)
-        }
-      }
-
-      if (!text) {
-        return NextResponse.json(candidatosLocais)
-      }
-      text = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
-
-      const analisesAI: Array<{ id: string; score?: number; destaque: string; motivo: string }> = JSON.parse(text)
+      let rawText = texto.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
+      const analisesAI: Array<{ id: string; score?: number; destaque: string; motivo: string }> = JSON.parse(rawText)
 
       // Mescla a IA com os candidatos locais
       const resultadoFinal = candidatosLocais.map((item, idx) => {

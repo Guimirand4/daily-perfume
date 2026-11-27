@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { gerarConteudoComFallback } from '@/lib/gemini'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,13 +10,6 @@ export async function POST(req: NextRequest) {
     if (!nome || !nome.trim()) {
       return NextResponse.json({ error: 'Nome do perfume é obrigatório' }, { status: 400 })
     }
-
-    const apiKey = process.env.GEMINI_API_KEY
-    if (!apiKey) {
-      return NextResponse.json({ error: 'Chave GEMINI_API_KEY não configurada no servidor' }, { status: 500 })
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey)
 
     const prompt = `
 Você é o maior sommelier e especialista em perfumaria internacional.
@@ -55,43 +48,16 @@ REGRAS RÍGIDAS DE VALORES:
 - "emoji" escolha um emoji que combine perfeitamente (ex: 🌹, 🌊, 🌲, 🍋, 🍫, 💎, 🌙, 👑, 🔥, 🍃)
 `
 
-    // Lista de modelos ordenada por disponibilidade e estabilidade na conta
-    const modelos = ['gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']
-    let ultimoErro: any = null
-    let rawText: string | null = null
+    const { texto, modeloUsado } = await gerarConteudoComFallback(prompt, 12000)
 
-    for (const nomeModelo of modelos) {
-      try {
-        const model = genAI.getGenerativeModel({ model: nomeModelo })
-
-        // Timeout generoso de 25 segundos para não abortar chamadas legítimas
-        const timeoutPromise = new Promise((_, reject) => {
-          setTimeout(() => reject(new Error(`Timeout de 25s excedido no modelo ${nomeModelo}`)), 25000)
-        })
-
-        const response: any = await Promise.race([
-          model.generateContent(prompt),
-          timeoutPromise
-        ])
-
-        rawText = response.response.text().trim()
-        if (rawText) break
-      } catch (err: any) {
-        ultimoErro = err
-        console.warn(`Tentativa no modelo ${nomeModelo} falhou:`, err?.message)
-        // Se for 429 ou 503, tenta o próximo modelo da lista
-      }
-    }
-
-    if (!rawText) {
-      throw ultimoErro || new Error('Não foi possível obter resposta de nenhum modelo Gemini')
-    }
-
-    // Limpar blocos de código se a IA colocar
-    rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
-
+    // Limpar blocos de código markdown se o modelo incluir
+    let rawText = texto.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
     const parsed = JSON.parse(rawText)
-    return NextResponse.json(parsed)
+
+    return NextResponse.json({
+      ...parsed,
+      _modeloUsado: modeloUsado
+    })
   } catch (error: any) {
     console.error('Erro detalhado no perfume-lookup:', error)
     return NextResponse.json(
