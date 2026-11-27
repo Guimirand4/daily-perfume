@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 98%;
+    --foreground: 20 15% 10%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 20 15% 10%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 15% 10%;
+    
+    --primary: 43 65% 52%;
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 40 20% 94%;
+    --secondary-foreground: 20 15% 15%;
+    
+    --muted: 40 10% 92%;
+    --muted-foreground: 20 10% 45%;
+    
+    --accent: 43 70% 50%;
+    --accent-foreground: 20 15% 10%;
+    
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 40 15% 88%;
+    --input: 40 15% 88%;
+    --ring: 43 65% 52%;
+
+    --radius: 0.85rem;
+  }
+
+  .dark {
+    --background: 240 10% 4%;
+    --foreground: 40 10% 96%;
+    
+    --card: 240 10% 7%;
+    --card-foreground: 40 10% 96%;
+    
+    --popover: 240 10% 7%;
+    --popover-foreground: 40 10% 96%;
+    
+    --primary: 43 65% 52%;
+    --primary-foreground: 240 10% 5%;
+    
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 40 10% 90%;
+    
+    --muted: 240 6% 14%;
+    --muted-foreground: 40 5% 60%;
+    
+    --accent: 43 65% 52%;
+    --accent-foreground: 40 10% 96%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 240 6% 16%;
+    --input: 240 6% 16%;
+    --ring: 43 65% 52%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Efeito dourado brilhante */
+.gold-glow {
+  box-shadow: 0 0 25px -5px rgba(212, 175, 55, 0.25);
+}
+
+.dark .gold-glow {
+  box-shadow: 0 0 30px -5px rgba(212, 175, 55, 0.35);
+}
+
+/* Scrollbar personalizada */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.5);
+}
