@@ -17,7 +17,6 @@ export async function POST(req: NextRequest) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
 
     const prompt = `
 Você é o maior sommelier e especialista em perfumaria internacional.
@@ -56,17 +55,37 @@ REGRAS RÍGIDAS DE VALORES:
 - "emoji" escolha um emoji que combine perfeitamente (ex: 🌹, 🌊, 🌲, 🍋, 🍫, 💎, 🌙, 👑, 🔥, 🍃)
 `
 
-    // Timeout de 10 segundos para a chamada da IA
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Tempo limite de 10 segundos excedido ao consultar a API do Gemini')), 10000)
-    })
+    // Lista de modelos ordenada por disponibilidade e estabilidade na conta
+    const modelos = ['gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']
+    let ultimoErro: any = null
+    let rawText: string | null = null
 
-    const response: any = await Promise.race([
-      model.generateContent(prompt),
-      timeoutPromise
-    ])
+    for (const nomeModelo of modelos) {
+      try {
+        const model = genAI.getGenerativeModel({ model: nomeModelo })
 
-    let rawText = response.response.text().trim()
+        // Timeout generoso de 25 segundos para não abortar chamadas legítimas
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error(`Timeout de 25s excedido no modelo ${nomeModelo}`)), 25000)
+        })
+
+        const response: any = await Promise.race([
+          model.generateContent(prompt),
+          timeoutPromise
+        ])
+
+        rawText = response.response.text().trim()
+        if (rawText) break
+      } catch (err: any) {
+        ultimoErro = err
+        console.warn(`Tentativa no modelo ${nomeModelo} falhou:`, err?.message)
+        // Se for 429 ou 503, tenta o próximo modelo da lista
+      }
+    }
+
+    if (!rawText) {
+      throw ultimoErro || new Error('Não foi possível obter resposta de nenhum modelo Gemini')
+    }
 
     // Limpar blocos de código se a IA colocar
     rawText = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
@@ -79,7 +98,7 @@ REGRAS RÍGIDAS DE VALORES:
       { 
         error: error?.message || 'Falha ao processar perfume com IA',
         status: 500,
-        detalhes: error?.toString()
+        detalhes: error?.stack || error?.toString()
       },
       { status: 500 }
     )

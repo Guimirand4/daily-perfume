@@ -155,18 +155,18 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
   // MODO CADASTRO RÁPIDO (Apenas Nome, Marca, Concentração e Emoji)
   if (!isEdicao) {
     return (
-      <form onSubmit={handleSubmit} className="space-y-5 text-sm">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 text-sm">
         {/* Banner Informativo sobre a IA */}
-        <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-3.5 flex items-start gap-3">
-          <div className="h-8 w-8 rounded-lg bg-gold-500/15 flex items-center justify-center text-gold-500 shrink-0 mt-0.5">
-            <Sparkles className="h-4 w-4" />
+        <div className="rounded-xl border border-gold-500/30 bg-gold-500/5 p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3">
+          <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-gold-500/15 flex items-center justify-center text-gold-500 shrink-0 mt-0.5">
+            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <p className="font-semibold text-foreground text-xs sm:text-sm">
               Preenchimento Inteligente Automático
             </p>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Informe apenas o nome, a marca, a concentração e o emoji. Ao clicar em salvar, a Inteligência Artificial pesquisará a pirâmide olfativa, notas de saída, corpo, fixação e climas ideais para você.
+            <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+              Informe apenas o nome, marca, concentração e emoji. Ao salvar, a IA pesquisará a pirâmide olfativa e características técnicas.
             </p>
           </div>
         </div>
@@ -174,27 +174,29 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
         {/* Nome do Perfume e Marca */}
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="nome">Nome do Perfume *</Label>
+            <Label htmlFor="nome" className="text-xs sm:text-sm">Nome do Perfume *</Label>
             <Input
               id="nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: Sauvage, Bleu, Aventus, Terre d'Hermès..."
+              placeholder="Ex: Sauvage, Bleu, Aventus..."
               required
               disabled={salvando}
+              className="h-11 sm:h-10 text-sm rounded-xl"
               autoFocus
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="marca">Casa / Marca *</Label>
+            <Label htmlFor="marca" className="text-xs sm:text-sm">Casa / Marca *</Label>
             <Input
               id="marca"
               value={marca}
               onChange={(e) => setMarca(e.target.value)}
-              placeholder="Ex: Dior, Chanel, Creed, Hermès, Natura..."
+              placeholder="Ex: Dior, Chanel, Creed..."
               required
               disabled={salvando}
+              className="h-11 sm:h-10 text-sm rounded-xl"
             />
           </div>
         </div>
@@ -202,13 +204,13 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
         {/* Concentração e Emoji */}
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="concentracao">Concentração</Label>
+            <Label htmlFor="concentracao" className="text-xs sm:text-sm">Concentração</Label>
             <select
               id="concentracao"
               value={concentracao}
               onChange={(e) => setConcentracao(e.target.value as Concentracao)}
               disabled={salvando}
-              className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+              className="flex h-11 sm:h-10 w-full rounded-xl border border-input bg-background/50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
             >
               {CONCENTRACOES.map(c => (
                 <option key={c} value={c}>{c}</option>
@@ -217,20 +219,20 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="emoji">Emoji do Frasco</Label>
+            <Label htmlFor="emoji" className="text-xs sm:text-sm">Emoji do Frasco</Label>
             <Input
               id="emoji"
               value={emoji}
               onChange={(e) => setEmoji(e.target.value)}
               placeholder="✨"
               disabled={salvando}
-              className="text-center text-lg h-10"
+              className="text-center text-xl h-11 sm:h-10 rounded-xl"
             />
           </div>
         </div>
 
         {/* Seleção Rápida de Emoji */}
-        <div className="space-y-1">
+        <div className="space-y-1 pt-1">
           <span className="text-[11px] text-muted-foreground">Sugestões de emoji:</span>
           <div className="flex flex-wrap gap-1.5">
             {EMOJIS_RAPIDOS.map((em) => (
@@ -239,9 +241,9 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
                 type="button"
                 onClick={() => setEmoji(em)}
                 disabled={salvando}
-                className={`h-8 w-8 rounded-lg border text-base flex items-center justify-center transition-all ${
+                className={`h-9 w-9 sm:h-8 sm:w-8 rounded-xl border text-base flex items-center justify-center transition-all ${
                   emoji === em
-                    ? 'border-gold-500 bg-gold-500/20 scale-110'
+                    ? 'border-gold-500 bg-gold-500/20 scale-110 shadow-sm'
                     : 'border-border/60 hover:bg-muted/50'
                 }`}
               >
@@ -251,13 +253,14 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           </div>
         </div>
 
-        {/* Ações */}
-        <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
+        {/* Ações Mobile-Friendly */}
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 pt-4 border-t border-border">
           <Button
             type="button"
             variant="ghost"
             onClick={onCancelar}
             disabled={salvando}
+            className="w-full sm:w-auto h-11 sm:h-9 text-xs rounded-xl"
           >
             Cancelar
           </Button>
@@ -265,7 +268,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             type="submit"
             variant="goldGlow"
             disabled={salvando || !nome.trim() || !marca.trim()}
-            className="gap-2"
+            className="w-full sm:w-auto gap-2 h-11 sm:h-9 text-xs sm:text-sm font-semibold rounded-xl shadow-md"
           >
             {salvando ? (
               <>
@@ -284,16 +287,16 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
     )
   }
 
-  // MODO EDIÇÃO COMPLETA (Permite ao usuário editar todas as características)
+  // MODO EDIÇÃO COMPLETA
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 text-sm">
+    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5 text-sm">
       <div className="rounded-xl border border-border/80 bg-muted/20 p-3 flex items-center gap-2.5 text-xs text-muted-foreground">
         <Info className="h-4 w-4 text-gold-500 shrink-0" />
-        <span>Edite as informações e notas do perfume. As alterações serão salvas diretamente no banco de dados.</span>
+        <span>Edite as informações e notas. As alterações serão sincronizadas no banco de dados.</span>
       </div>
 
       {/* Nome e Marca */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="nome">Nome do Perfume *</Label>
           <Input
@@ -303,6 +306,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             placeholder="Ex: Sauvage..."
             required
             disabled={salvando}
+            className="h-10 text-sm rounded-xl"
           />
         </div>
 
@@ -315,12 +319,13 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             placeholder="Ex: Dior..."
             required
             disabled={salvando}
+            className="h-10 text-sm rounded-xl"
           />
         </div>
       </div>
 
       {/* Ano, Concentração, Emoji */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="ano">Ano</Label>
           <Input
@@ -330,6 +335,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             onChange={(e) => setAno(e.target.value ? Number(e.target.value) : undefined)}
             placeholder="Ex: 2018"
             disabled={salvando}
+            className="h-10 text-sm rounded-xl"
           />
         </div>
 
@@ -340,7 +346,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={concentracao}
             onChange={(e) => setConcentracao(e.target.value as Concentracao)}
             disabled={salvando}
-            className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+            className="flex h-10 w-full rounded-xl border border-input bg-background/50 px-2 sm:px-3 py-2 text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           >
             {CONCENTRACOES.map(c => (
               <option key={c} value={c}>{c}</option>
@@ -349,14 +355,14 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="emoji">Emoji Frasco</Label>
+          <Label htmlFor="emoji">Emoji</Label>
           <Input
             id="emoji"
             value={emoji}
             onChange={(e) => setEmoji(e.target.value)}
             placeholder="🌸"
             disabled={salvando}
-            className="text-center text-lg"
+            className="text-center text-lg h-10 rounded-xl"
           />
         </div>
       </div>
@@ -397,6 +403,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             onChange={(e) => setNotasTopo(e.target.value)}
             placeholder="Bergamota, Pimenta, Limão..."
             disabled={salvando}
+            className="h-9 text-xs rounded-xl"
           />
         </div>
 
@@ -408,6 +415,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             onChange={(e) => setNotasCoracao(e.target.value)}
             placeholder="Lavanda, Gerânio, Pimenta Rosa..."
             disabled={salvando}
+            className="h-9 text-xs rounded-xl"
           />
         </div>
 
@@ -419,6 +427,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             onChange={(e) => setNotasBase(e.target.value)}
             placeholder="Ambroxan, Cedro, Ládano..."
             disabled={salvando}
+            className="h-9 text-xs rounded-xl"
           />
         </div>
       </div>
@@ -474,7 +483,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
       </div>
 
       {/* Intensidade, Sillage e Duração */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="intensidade" className="text-xs">Intensidade (1-5)</Label>
           <select
@@ -482,31 +491,31 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             value={intensidade}
             onChange={(e) => setIntensidade(Number(e.target.value) as any)}
             disabled={salvando}
-            className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-xl border border-input bg-background/50 px-2 sm:px-3 py-2 text-xs"
           >
             {[1, 2, 3, 4, 5].map(v => (
-              <option key={v} value={v}>{v} {v === 1 ? '(Suave)' : v === 5 ? '(Potente)' : ''}</option>
+              <option key={v} value={v}>{v} {v === 1 ? '(Suave)' : v === 5 ? '(Forte)' : ''}</option>
             ))}
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="sillage" className="text-xs">Sillage / Rastro (1-5)</Label>
+          <Label htmlFor="sillage" className="text-xs">Projeção (1-5)</Label>
           <select
             id="sillage"
             value={sillage}
             onChange={(e) => setSillage(Number(e.target.value) as any)}
             disabled={salvando}
-            className="flex h-10 w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-xl border border-input bg-background/50 px-2 sm:px-3 py-2 text-xs"
           >
             {[1, 2, 3, 4, 5].map(v => (
-              <option key={v} value={v}>{v} {v === 1 ? '(Íntimo)' : v === 5 ? '(Marcante)' : ''}</option>
+              <option key={v} value={v}>{v} {v === 1 ? '(Íntimo)' : v === 5 ? '(Alto)' : ''}</option>
             ))}
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="duracao" className="text-xs">Duração (Horas)</Label>
+          <Label htmlFor="duracao" className="text-xs">Fixação (h)</Label>
           <Input
             id="duracao"
             type="number"
@@ -515,6 +524,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
             min={1}
             max={48}
             disabled={salvando}
+            className="h-10 text-xs rounded-xl"
           />
         </div>
       </div>
@@ -528,7 +538,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           onChange={(e) => setDescricao(e.target.value)}
           rows={2}
           disabled={salvando}
-          className="w-full rounded-lg border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+          className="w-full rounded-xl border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           placeholder="Descrição refinada da fragrância..."
         />
       </div>
@@ -541,18 +551,19 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           onChange={(e) => setNotasPessoais(e.target.value)}
           rows={2}
           disabled={salvando}
-          className="w-full rounded-lg border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+          className="w-full rounded-xl border border-input bg-background/50 p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
           placeholder="Ex: Ótimo para assinar reuniões; recebo muitos elogios..."
         />
       </div>
 
       {/* Botões de Ação */}
-      <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
+      <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 pt-4 border-t border-border">
         <Button
           type="button"
           variant="ghost"
           onClick={onCancelar}
           disabled={salvando}
+          className="w-full sm:w-auto h-11 sm:h-9 text-xs rounded-xl"
         >
           Cancelar
         </Button>
@@ -560,6 +571,7 @@ export function PerfumeForm({ perfumeInicial, onSalvar, onCancelar }: PerfumeFor
           type="submit"
           variant="goldGlow"
           disabled={salvando}
+          className="w-full sm:w-auto h-11 sm:h-9 text-xs sm:text-sm font-semibold rounded-xl shadow-md"
         >
           {salvando ? (
             <>

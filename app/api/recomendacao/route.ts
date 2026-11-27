@@ -29,8 +29,6 @@ export async function POST(req: NextRequest) {
 
     try {
       const genAI = new GoogleGenerativeAI(apiKey)
-      const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
-
       const climasCategorizados = categorizarClima(clima).join(', ')
 
       const prompt = `
@@ -64,15 +62,31 @@ Retorne EXCLUSIVAMENTE um array JSON puro (sem markdown, sem \`\`\`json):
 ]
 `
 
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Timeout de 10s no Gemini para recomendações')), 10000)
-      })
+      const modelos = ['gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.8-flash']
+      let text: string | null = null
 
-      const response: any = await Promise.race([
-        model.generateContent(prompt),
-        timeoutPromise
-      ])
-      let text = response.response.text().trim()
+      for (const nomeModelo of modelos) {
+        try {
+          const model = genAI.getGenerativeModel({ model: nomeModelo })
+          const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Timeout no Gemini para recomendações')), 20000)
+          })
+
+          const response: any = await Promise.race([
+            model.generateContent(prompt),
+            timeoutPromise
+          ])
+
+          text = response.response.text().trim()
+          if (text) break
+        } catch (e) {
+          console.warn(`Recomendação com ${nomeModelo} falhou:`, e)
+        }
+      }
+
+      if (!text) {
+        return NextResponse.json(candidatosLocais)
+      }
       text = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
 
       const analisesAI: Array<{ id: string; score?: number; destaque: string; motivo: string }> = JSON.parse(text)

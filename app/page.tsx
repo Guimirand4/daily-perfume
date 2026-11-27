@@ -46,19 +46,19 @@ export default function HomePage() {
   }
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-10 animate-fade-in">
+    <div className="container mx-auto max-w-6xl px-3.5 sm:px-6 py-4 sm:py-8 space-y-6 sm:space-y-10 animate-fade-in">
       
       {/* Hero Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-border/50">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 sm:pb-4 border-b border-border/50">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold-600 dark:text-gold-400">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-gold-600 dark:text-gold-400">
             <Sparkles className="h-3.5 w-3.5" />
             <span>Guia Olfativo Diário</span>
           </div>
-          <h1 className="mt-1 font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground">
+          <h1 className="mt-1 font-serif text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-tight">
             {getSaudacao()}, {getPrimeiroNome()}.
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground max-w-xl">
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
             A temperatura da sua pele e a umidade do ar alteram a evaporação das notas aromáticas. Descubra qual perfume harmoniza com o seu dia.
           </p>
         </div>
@@ -66,9 +66,9 @@ export default function HomePage() {
         {/* Botão de Adicionar Perfume Rápido */}
         <Dialog open={modalAberto} onOpenChange={setModalAberto}>
           <DialogTrigger asChild>
-            <Button variant="goldGlow" size="default" className="gap-2 shrink-0">
+            <Button variant="goldGlow" size="default" className="w-full sm:w-auto gap-2 shrink-0 h-10 sm:h-10 text-xs sm:text-sm rounded-xl font-medium shadow-md">
               <Plus className="h-4 w-4" />
-              <span>Adicionar Perfume</span>
+              <span>Adicionar Frasco</span>
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl">

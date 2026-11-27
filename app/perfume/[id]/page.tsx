@@ -80,53 +80,54 @@ export default function DetalhePerfumePage() {
   }
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 sm:px-6 py-8 space-y-8 animate-fade-in">
+    <div className="container mx-auto max-w-4xl px-3.5 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-8 animate-fade-in">
       
       {/* Botão Voltar & Ações */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <Link href="/colecao">
-          <Button variant="ghost" size="sm" className="gap-2 text-xs">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-xs h-9 sm:h-8 px-2 sm:px-3 rounded-xl">
             <ArrowLeft className="h-4 w-4" />
-            Voltar para Coleção
+            <span className="hidden sm:inline">Voltar para Coleção</span>
+            <span className="sm:hidden">Voltar</span>
           </Button>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setModalEdicao(true)}
-            className="h-8 gap-1.5 text-xs hover:border-gold-500 hover:text-gold-500"
+            className="h-9 sm:h-8 gap-1.5 text-xs hover:border-gold-500 hover:text-gold-500 rounded-xl px-3"
           >
             <Edit className="h-3.5 w-3.5" />
-            Editar
+            <span>Editar</span>
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleExcluir}
-            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="h-9 sm:h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl px-3"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Excluir
+            <span>Excluir</span>
           </Button>
         </div>
       </div>
 
       {/* Header Principal do Perfume */}
-      <Card className="overflow-hidden border-gold-500/40 bg-gradient-to-br from-card via-card to-gold-500/5 shadow-xl">
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row items-start gap-6">
+      <Card className="overflow-hidden border-gold-500/40 bg-gradient-to-br from-card via-card to-gold-500/5 shadow-xl rounded-2xl">
+        <CardContent className="p-4 sm:p-8">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
             
             {/* Frasco / Emoji Gigante */}
-            <div className="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-3xl bg-gold-500/15 border border-gold-500/30 text-5xl sm:text-6xl shadow-inner shrink-0">
+            <div className="flex h-20 w-20 sm:h-28 sm:w-28 items-center justify-center rounded-3xl bg-gold-500/15 border border-gold-500/30 text-4xl sm:text-6xl shadow-inner shrink-0">
               {perfume.emoji || '✨'}
             </div>
 
             {/* Títulos e Detalhes */}
             <div className="flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
+                <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
                   {perfume.marca}
                 </span>
                 {perfume.ano && (
@@ -134,26 +135,26 @@ export default function DetalhePerfumePage() {
                     <Calendar className="h-3 w-3" /> {perfume.ano}
                   </span>
                 )}
-                <Badge variant="gold" className="text-xs">
+                <Badge variant="gold" className="text-[10px] sm:text-xs">
                   {perfume.concentracao}
                 </Badge>
               </div>
 
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+              <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
                 {perfume.nome}
               </h1>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Badge variant="secondary" className="text-xs">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2 pt-1">
+                <Badge variant="secondary" className="text-[11px] sm:text-xs">
                   {getFamiliaLabel(perfume.familia)}
                 </Badge>
-                <Badge variant="outline" className="text-xs flex items-center gap-1 border-gold-500/30">
+                <Badge variant="outline" className="text-[11px] sm:text-xs flex items-center gap-1 border-gold-500/30">
                   <Clock className="h-3 w-3 text-gold-500" />
-                  Fixação estimada: ~{perfume.duracaoEstimada} horas
+                  Fixação: ~{perfume.duracaoEstimada}h
                 </Badge>
               </div>
 
-              <p className="text-sm text-muted-foreground italic pt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted-foreground italic pt-2 leading-relaxed">
                 "{perfume.descricao}"
               </p>
             </div>

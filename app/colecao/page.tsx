@@ -83,19 +83,19 @@ export default function ColecaoPage() {
   const temFiltroAtivo = busca || familiaFiltro !== 'todas' || climaFiltro !== 'todos'
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-6 sm:py-8 space-y-8 animate-fade-in">
+    <div className="container mx-auto max-w-6xl px-3.5 sm:px-6 py-4 sm:py-8 space-y-6 sm:space-y-8 animate-fade-in">
       
       {/* Header da Coleção */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-border/60">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 sm:pb-4 border-b border-border/60">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-gold-600 dark:text-gold-400">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-gold-600 dark:text-gold-400">
             <Flame className="h-3.5 w-3.5" />
             <span>Guarda-Roupa Olfativo</span>
           </div>
-          <h1 className="mt-1 font-serif text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          <h1 className="mt-1 font-serif text-2xl sm:text-4xl font-bold tracking-tight text-foreground">
             Minha Coleção
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
             Gerencie suas fragrâncias, pirâmides olfativas e notas de degustação pessoal.
           </p>
         </div>
@@ -103,7 +103,7 @@ export default function ColecaoPage() {
         {/* Botão de Adição com Dialog */}
         <Dialog open={modalAberto} onOpenChange={setModalAberto}>
           <DialogTrigger asChild>
-            <Button variant="goldGlow" size="default" className="gap-2 shrink-0">
+            <Button variant="goldGlow" size="default" className="w-full sm:w-auto gap-2 shrink-0 h-10 rounded-xl shadow-md font-medium text-xs sm:text-sm">
               <Plus className="h-4 w-4" />
               <span>Adicionar Frasco</span>
             </Button>
