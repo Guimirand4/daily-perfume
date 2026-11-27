@@ -100,15 +100,15 @@ function setStorage(items: Perfume[]) {
 }
 
 export const LocalStoragePerfumeRepository: IPerfumeRepository = {
-  listar(): Perfume[] {
+  async listar(): Promise<Perfume[]> {
     return getStorage()
   },
 
-  buscarPorId(id: string): Perfume | undefined {
+  async buscarPorId(id: string): Promise<Perfume | undefined> {
     return getStorage().find(p => p.id === id)
   },
 
-  criar(dados: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'>): Perfume {
+  async criar(dados: Omit<Perfume, 'id' | 'createdAt' | 'updatedAt'>): Promise<Perfume> {
     const lista = getStorage()
     const now = new Date().toISOString()
     const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `perfume-${Date.now()}`
@@ -123,7 +123,7 @@ export const LocalStoragePerfumeRepository: IPerfumeRepository = {
     return novo
   },
 
-  atualizar(id: string, dados: Partial<Perfume>): Perfume | null {
+  async atualizar(id: string, dados: Partial<Perfume>): Promise<Perfume | null> {
     const lista = getStorage()
     const idx = lista.findIndex(p => p.id === id)
     if (idx === -1) return null
@@ -137,7 +137,7 @@ export const LocalStoragePerfumeRepository: IPerfumeRepository = {
     return lista[idx]
   },
 
-  excluir(id: string): boolean {
+  async excluir(id: string): Promise<boolean> {
     const lista = getStorage()
     const filtrado = lista.filter(p => p.id !== id)
     if (filtrado.length === lista.length) return false

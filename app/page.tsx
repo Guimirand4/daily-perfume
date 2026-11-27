@@ -28,8 +28,8 @@ export default function HomePage() {
     return 'Boa noite'
   }
 
-  const handleSalvarPerfume = (dados: any) => {
-    criarPerfume(dados)
+  const handleSalvarPerfume = async (dados: any) => {
+    await criarPerfume(dados)
     setModalAberto(false)
     toast.success('Perfume adicionado com sucesso!')
   }

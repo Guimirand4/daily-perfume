@@ -35,11 +35,16 @@ export default function DetalhePerfumePage() {
   const [modalEdicao, setModalEdicao] = useState(false)
 
   useEffect(() => {
+    let cancelado = false
     if (id) {
-      const encontrado = buscarPorId(id)
-      if (encontrado) {
-        setPerfume(encontrado)
-      }
+      Promise.resolve(buscarPorId(id)).then((encontrado) => {
+        if (!cancelado && encontrado) {
+          setPerfume(encontrado)
+        }
+      })
+    }
+    return () => {
+      cancelado = true
     }
   }, [id, buscarPorId])
 
@@ -57,8 +62,8 @@ export default function DetalhePerfumePage() {
     )
   }
 
-  const handleSalvarEdicao = (dados: any) => {
-    const atualizado = atualizarPerfume(perfume.id, dados)
+  const handleSalvarEdicao = async (dados: any) => {
+    const atualizado = await atualizarPerfume(perfume.id, dados)
     if (atualizado) {
       setPerfume(atualizado)
       setModalEdicao(false)
@@ -66,9 +71,9 @@ export default function DetalhePerfumePage() {
     }
   }
 
-  const handleExcluir = () => {
+  const handleExcluir = async () => {
     if (confirm(`Tem certeza que deseja excluir ${perfume.nome} da sua coleção?`)) {
-      excluirPerfume(perfume.id)
+      await excluirPerfume(perfume.id)
       toast.success('Perfume excluído!')
       router.push('/colecao')
     }

@@ -68,8 +68,8 @@ export default function ColecaoPage() {
       })
   }, [perfumes, busca, familiaFiltro, climaFiltro, ordenacao])
 
-  const handleSalvar = (dados: any) => {
-    criarPerfume(dados)
+  const handleSalvar = async (dados: any) => {
+    await criarPerfume(dados)
     setModalAberto(false)
     toast.success('Novo perfume registrado com sucesso!')
   }
