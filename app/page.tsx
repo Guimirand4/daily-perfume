@@ -189,6 +189,7 @@ export default function HomePage() {
           recomendacoes={recomendacoes}
           carregando={carregandoRec}
           temPerfumes={perfumes.length > 0}
+          onAdicionarPrimeiro={() => setModalAberto(true)}
         />
       </section>
 
